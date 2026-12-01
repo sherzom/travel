@@ -497,19 +497,19 @@ const BUDGET_DATA = [
 
 const ACTUAL_DATA = {
   "FixXBody": { cash: 36707.76, coin: 842.4, discount: 103692.24, gift: 0, offline: 0, total: 104534.64 },
-  "爱至尊": { cash: 34314.6, coin: 8664.9, discount: 120528, gift: 175.5, offline: 59.67, total: 129428.07 },
-  "冰品": { cash: 8964, coin: 300, discount: 0, gift: 4087.2, offline: 60, total: 4447.2 },
-  "果冻": { cash: 154254.75, coin: 6569.6, discount: 416824.15, gift: 11783.85, offline: 0, total: 435177.6 },
-  "酒品": { cash: 86198.16, coin: 2168.74, discount: 15636, gift: 19611.75, offline: 89300.2, total: 126716.69 },
+  "爱至尊": { cash: 120953.34, coin: 40192.91, discount: 120528, gift: 5206.5, offline: 130.46, total: 166057.87 },
+  "冰品": { cash: 8964, coin: 300, discount: 0, gift: 4279.2, offline: 60, total: 4639.2 },
+  "果冻": { cash: 220400.76, coin: 10957, discount: 418815.14, gift: 13967.85, offline: 0, total: 443739.99 },
+  "酒品": { cash: 160498.56, coin: 2384.74, discount: 16154.4, gift: 34730.5, offline: 92270.2, total: 145539.84 },
   "米果": { cash: 0, coin: 0, discount: 0, gift: 0, offline: 821.5, total: 821.5 },
-  "奶糖": { cash: 5100058.23, coin: 313445.5, discount: 122827.27, gift: 100072.8, offline: 11865.28, total: 548210.85 },
-  "乳品": { cash: 20683770.9, coin: 5954161.08, discount: 6691821.1, gift: 899884.99, offline: 302543.1, total: 13848410.27 },
-  "乳饮料": { cash: 470153.62, coin: 79435.88, discount: 435667.5, gift: 22795.5, offline: 0, total: 537898.88 },
-  "软糖": { cash: 2944209.5, coin: 214825.15, discount: 97666.07, gift: 80187.2, offline: 19176.08, total: 411854.5 },
-  "旺礼": { cash: 0, coin: 16299.2, discount: 0, gift: 0, offline: 42670.29, total: 58969.49 },
-  "文宣品": { cash: 0, coin: 436617.13, discount: 0, gift: 450, offline: 9423.44, total: 446490.57 },
-  "周边": { cash: 0, coin: 565338.7, discount: 391, gift: 0, offline: 2849.83, total: 568579.53 },
-  "豆果": { cash: 27495.31, coin: 5893.98, discount: 453.71, gift: 0, offline: 0, total: 6347.69 },
+  "奶糖": { cash: 6504497.09, coin: 467890.31, discount: 159517.6, gift: 136714.8, offline: 12213.28, total: 776335.99 },
+  "乳品": { cash: 26052701.67, coin: 7446755.52, discount: 6693529.44, gift: 1154595.1, offline: 366004.2, total: 15660884.26 },
+  "乳饮料": { cash: 575079.06, coin: 100647.69, discount: 435840, gift: 32077.5, offline: 161.21, total: 568726.4 },
+  "软糖": { cash: 3552998.83, coin: 258113.8, discount: 108973.41, gift: 91044.8, offline: 21595.28, total: 479727.29 },
+  "旺礼": { cash: 408340.49, coin: 24747.51, discount: 0, gift: 56841.6, offline: 42670.29, total: 124259.4 },
+  "文宣品": { cash: 0, coin: 530653.11, discount: 0, gift: 2275, offline: 19832.14, total: 552760.25 },
+  "周边": { cash: 0, coin: 666026.11, discount: 391, gift: 0, offline: 4303.08, total: 670720.19 },
+  "豆果": { cash: 33751.04, coin: 6067.98, discount: 548.98, gift: 0, offline: 348, total: 6964.96 },
 };
 
 // ==================== CONFIG ====================
@@ -842,7 +842,7 @@ function render() {
 
   // ---- Meta info ----
   document.getElementById('metaInfo').innerHTML =
-    `预算数据：2026-10-15<br>实际数据：${totalActual > 0 ? '已更新 截止2026/11/16' : '待更新'}`;
+    `预算数据：2026-10-15<br>实际数据：${totalActual > 0 ? '已更新 截止2026/11/25' : '待更新'}`;
 
   // ---- Footer note ----
   document.getElementById('footerNote').innerHTML =
