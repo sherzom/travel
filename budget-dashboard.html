@@ -101,7 +101,7 @@
   /* Executive summary - new row */
   .exec-summary {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 12px;
     margin-bottom: 14px;
   }
@@ -195,6 +195,106 @@
     background: #f0fdf4;
     color: #16a34a;
   }
+
+  /* 费用率红线（不得高于上年同期） */
+  .redline-section {
+    background: var(--white);
+    border: 1.5px solid #fcd34d;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 12px rgba(245,158,11,0.08);
+  }
+  .redline-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .redline-title { font-size: 0.85rem; font-weight: 700; color: #b45309; }
+  .redline-kpis { display: flex; gap: 22px; flex-wrap: wrap; }
+  .rk { text-align: right; }
+  .rk-l { font-size: 0.66rem; color: var(--text-muted); }
+  .rk-v {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .rk-v.over { color: var(--red); }
+  .rk-v.safe { color: var(--green); }
+  .redline-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  .redline-table th {
+    background: #fffbeb;
+    color: #b45309;
+    padding: 7px 10px;
+    text-align: center;
+    font-weight: 600;
+    border-bottom: 1px solid #fde68a;
+    white-space: nowrap;
+  }
+  .redline-table td {
+    padding: 6px 10px;
+    text-align: center;
+    border-bottom: 1px solid #fef9ee;
+    font-variant-numeric: tabular-nums;
+  }
+  .redline-table tr.is-over td { background: #fff7f7; }
+  .redline-table tr.is-over td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+  .redline-table .rl-line { font-weight: 600; text-align: left; white-space: nowrap; }
+  .redline-table .rl-div { font-size: 0.68rem; color: var(--text-muted); text-align: left; }
+  .redline-table .rl-bar {
+    display: block;
+    width: 90px;
+    height: 7px;
+    margin: 0 auto;
+    background: #f1f5f9;
+    border-radius: 4px;
+    position: relative;
+  }
+  .redline-table .rl-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 4px;
+    background: #93c5fd;
+  }
+  .redline-table .rl-fill.over { background: #f87171; }
+  .redline-table .rl-fill.new { background: #93c5fd; }
+  .redline-table .rl-mark {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    background: #334155;
+    border-radius: 1px;
+  }
+  .rl-delta.over { color: var(--red); font-weight: 700; }
+  .rl-delta.under { color: var(--green); font-weight: 700; }
+  .rl-delta.flat { color: var(--text-muted); }
+  .rl-pill {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .rl-pill.over { background: #fef2f2; color: #dc2626; }
+  .rl-pill.under { background: #f0fdf4; color: #16a34a; }
+  .rl-pill.flat { background: #f1f5f9; color: #64748b; }
+  .rl-pill.new { background: #eff6ff; color: #2563eb; }
+  .rl-pill.na { background: #f8fafc; color: #94a3b8; }
+  .redline-note {
+    margin-top: 10px;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+  .redline-note b { color: #b45309; font-weight: 600; }
 
   .tax-note {
     background: #f8fafc;
@@ -466,6 +566,7 @@
 
   <!-- Over-budget alert section -->
   <div id="overSection"></div>
+  <div id="rateSection"></div>
 
   <div class="tax-note">所有金额均为含税金额（业绩 & 费用）</div>
 
@@ -533,6 +634,28 @@ const ACTUAL_DATA = {
   "文宣品": { cash: 0, coin: 530653.11, discount: 0, gift: 2275, offline: 19832.14, total: 552760.25 },
   "周边": { cash: 0, coin: 666026.11, discount: 391, gift: 0, offline: 4303.08, total: 670720.19 },
   "豆果": { cash: 33751.04, coin: 6067.98, discount: 548.98, gift: 0, offline: 348, total: 6964.96 },
+};
+
+// ==================== 上年同期（FY2025-Q3）实际 ====================
+// 来源：内控业绩费用统计.xlsx / FY2025-Q3
+// 口径：费率 = 总费用 ÷ 供货金额；供货金额 = 现金业绩 + 总费用（与内控表「费用小计 = 供货金额 - 现金业绩」一致）
+const RATE_BASE = {
+  label: 'FY2025-Q3',
+  // 全盘合计
+  total: { supply: 114262073.13, expense: 24934664.97 },
+  lines: {
+    '爱至尊': { supply: 4541358.71, expense: 939958.61, cash: 3601400.09 },
+    '酒品':   { supply: 698861.11,    expense: 546289.72,  cash: 152571.39 },
+    '口泡':   { supply: 209376.80,    expense: 102168.80,  cash: 107208.00 },
+    '米果':   { supply: 17899063.96,  expense: 3102731.57, cash: 14796332.39 },
+    '奶糖':   { supply: 2335444.70,   expense: 365184.22,  cash: 1970260.48 },
+    '乳品':   { supply: 69936127.45,  expense: 15748425.08, cash: 54187702.37 },
+    '乳饮料': { supply: 2447497.63,   expense: 683154.84,  cash: 1764342.79 },
+    '软糖':   { supply: 1809882.28,   expense: 268332.99,  cash: 1541549.29 },
+    '旺礼':   { supply: 13319859.22,  expense: 2338516.58, cash: 10981342.64 },
+    '文宣品': { supply: 188154.52,    expense: 188154.52,  cash: 0 },
+    '周边':   { supply: 188895.37,    expense: 188895.37,  cash: 0 },
+  },
 };
 
 // ==================== CONFIG ====================
@@ -647,8 +770,53 @@ function getTagText(status) {
 }
 
 // ==================== RENDER ====================
+// 费用率红线计算：当前费率 vs 上年同期
+function computeRates() {
+  const MIN_SUPPLY = 100000; // 供货金额低于10万视为样本过小，不参与红线判定
+  const rateList = [];
+  let curSupply = 0, curExpense = 0;
+
+  BUDGET_DATA.forEach(item => {
+    const a = ACTUAL_DATA[item.line];
+    const cash = a ? (a.cash || 0) : 0;
+    const exp = a ? (a.total || 0) : 0;
+    const supply = cash + exp;
+    curSupply += supply;
+    curExpense += exp;
+
+    const base = RATE_BASE.lines[item.line];
+    const baseRate = base ? (base.expense / base.supply * 100) : null;
+    const curRate = supply > 0 ? (exp / supply * 100) : null;
+
+    let status, delta = null, reason = null;
+    if (!a || supply < MIN_SUPPLY) {
+      status = 'na';
+    } else if (!base) {
+      status = 'new';
+    } else if (cash === 0 && (base.cash || 0) === 0) {
+      status = 'na';
+      reason = 'nocash';
+    } else {
+      delta = curRate - baseRate;
+      status = delta > 0.05 ? 'over' : (delta < -0.05 ? 'under' : 'flat');
+    }
+    rateList.push({ line: item.line, division: item.division, curRate, baseRate, delta, status, supply, reason, noActual: !a });
+  });
+
+  const curRateT = curSupply > 0 ? (curExpense / curSupply * 100) : 0;
+  const baseRateT = RATE_BASE.total.expense / RATE_BASE.total.supply * 100;
+  return {
+    rateList,
+    curRateT,
+    baseRateT,
+    deltaT: curRateT - baseRateT,
+    overCount: rateList.filter(r => r.status === 'over').length,
+  };
+}
+
 function render() {
   const timeProgress = calcTimeProgress();
+  const { rateList, curRateT, baseRateT, deltaT, overCount } = computeRates();
   const groups = {};
   BUDGET_DATA.forEach(d => {
     if (!groups[d.division]) groups[d.division] = [];
@@ -717,9 +885,14 @@ function render() {
       <div class="exec-diff ${cashDiffClass}">较时间进度 ${parseFloat(cashDiff) > 0 ? '+' : ''}${cashDiff}pp</div>
     </div>
     <div class="exec-card">
-      <div class="exec-label">⚠️ 预警项数</div>
+      <div class="exec-label">🚦 费用率（vs 上年同期）</div>
+      <div class="exec-value">${curRateT.toFixed(1)}%</div>
+      <div class="exec-diff ${deltaT > 0 ? 'pos' : 'neg'}">较 ${RATE_BASE.label} ${deltaT > 0 ? '+' : ''}${deltaT.toFixed(1)}pp · 超线 ${overCount} 个</div>
+    </div>
+    <div class="exec-card">
+      <div class="exec-label">⚠️ 超支项数</div>
       <div class="exec-value">${overItems.length} 项</div>
-      <div class="exec-diff ${overItems.length > 0 ? 'pos' : 'neg'}">${overItems.length > 0 ? '需关注超支' : '暂无超支'}</div>
+      <div class="exec-diff ${overItems.length > 0 ? 'pos' : 'neg'}">${overItems.length > 0 ? '总费用超预算' : '总费用在预算内'}</div>
     </div>
   `;
 
@@ -756,6 +929,78 @@ function render() {
     `;
   }
   document.getElementById('overSection').innerHTML = overHtml;
+
+  // ---- 费用率红线：当前 vs 上年同期 ----
+
+  const orderMap = { over: 0, new: 1, under: 2, flat: 3, na: 4 };
+  rateList.sort((x, y) => {
+    if (orderMap[x.status] !== orderMap[y.status]) return orderMap[x.status] - orderMap[y.status];
+    if (x.status === 'over' && y.status === 'over') return y.delta - x.delta;
+    if (x.status === 'under' && y.status === 'under') return x.delta - y.delta;
+    return (y.curRate || 0) - (x.curRate || 0);
+  });
+
+  const pillText = r => {
+    switch (r.status) {
+      case 'over': return `超线 +${r.delta.toFixed(1)}pp`;
+      case 'under': return `低于 ${r.delta.toFixed(1)}pp`;
+      case 'flat': return '基本持平';
+      case 'new': return '新线别·无基线';
+      default: return r.noActual ? '未上报' : (r.reason === 'nocash' ? '无现金业绩·不适用' : '数据不足');
+    }
+  };
+
+  const rowsHtml = rateList.map(r => {
+    const showBar = r.curRate !== null && r.status !== 'na';
+    const barW = Math.min(r.curRate || 0, 100);
+    const markW = r.baseRate !== null ? Math.min(r.baseRate, 100) : 0;
+    const fillCls = r.status === 'over' ? 'over' : (r.status === 'new' ? 'new' : '');
+    const deltaCls = r.status === 'over' ? 'over' : (r.status === 'under' ? 'under' : 'flat');
+    return `
+      <tr class="${r.status === 'over' ? 'is-over' : ''}">
+        <td class="rl-line">${r.line}</td>
+        <td class="rl-div">${r.division.replace('事业部', '')}</td>
+        <td>${r.baseRate !== null ? r.baseRate.toFixed(1) + '%' : '—'}</td>
+        <td>${showBar ? `<span class="rl-bar"><span class="rl-fill ${fillCls}" style="width:${barW}%"></span><span class="rl-mark" style="left:${markW}%"></span></span>` : '<span style="color:#cbd5e1">—</span>'}</td>
+        <td style="font-weight:600">${r.curRate !== null ? r.curRate.toFixed(1) + '%' : '—'}</td>
+        <td class="rl-delta ${deltaCls}">${r.delta !== null ? (r.delta > 0 ? '+' : '') + r.delta.toFixed(1) + 'pp' : '—'}</td>
+        <td><span class="rl-pill ${r.status}">${pillText(r)}</span></td>
+      </tr>`;
+  }).join('');
+
+  document.getElementById('rateSection').innerHTML = `
+    <div class="redline-section">
+      <div class="redline-head">
+        <div class="redline-title">🚦 费用率红线 · 不得高于上年同期（${RATE_BASE.label} 实际）</div>
+        <div class="redline-kpis">
+          <div class="rk"><div class="rk-l">上年同期费率</div><div class="rk-v">${baseRateT.toFixed(2)}%</div></div>
+          <div class="rk"><div class="rk-l">当前费率</div><div class="rk-v ${deltaT > 0 ? 'over' : 'safe'}">${curRateT.toFixed(2)}%</div></div>
+          <div class="rk"><div class="rk-l">差额</div><div class="rk-v ${deltaT > 0 ? 'over' : 'safe'}">${deltaT > 0 ? '+' : ''}${deltaT.toFixed(2)}pp</div></div>
+          <div class="rk"><div class="rk-l">超线线别</div><div class="rk-v ${overCount > 0 ? 'over' : 'safe'}">${overCount} 个</div></div>
+        </div>
+      </div>
+      <table class="redline-table">
+        <thead>
+          <tr>
+            <th style="text-align:left">线别</th>
+            <th style="text-align:left">事业部</th>
+            <th>上年同期费率</th>
+            <th>对比</th>
+            <th>当前费率</th>
+            <th>变动</th>
+            <th>判定</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="redline-note">
+        <b>口径</b>：费率 = 总费用 ÷ 供货金额，供货金额 = 现金业绩 + 总费用（与内控表「费用小计＝供货金额－现金业绩」一致）；上年同期取 FY2025-Q3 全季实际。<br>
+        <b>判定</b>：当前费率高于上年同期即判「超线」（红色），差额 = 当前 − 上年同期；黑色竖线为上年同期位置。
+        供货金额低于 10 万的线别样本过小，不参与判定；上年同期无对应线的记「无基线」。<br>
+        <b>注意</b>：当前为 Q3 累计至 11/25 的进度值，与上年全季值对比属「同口径进度比拼」，可用于横向预警，不宜直接当作全季结论。
+      </div>
+    </div>
+  `;
 
   // ---- Table headers ----
   const divisionOrder = Object.keys(groups);
