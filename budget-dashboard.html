@@ -280,10 +280,17 @@
   .rate-table td.rate-cur.is-under { color: var(--green); }
   .rate-table td.rate-none { color: #cbd5e1; }
   .rate-table td.rate-cur.is-na { color: #94a3b8; font-weight: 600; }
+  .rate-table tr.total-row td {
+    background: #f8fafc;
+    font-weight: 700;
+    border-top: 2px solid var(--border);
+    border-bottom: none;
+  }
+  .rate-table tr.total-row td.name-col { background: #f8fafc; }
   .rate-table .r-line-row { display: none; }
   .rate-table .r-line-row.show { display: table-row; }
-  .rate-table .r-line-row:nth-child(even) { background: #fefcfc; }
-  .rate-table .r-line-row:nth-child(even):hover { background: #fef7ff; }
+  .rate-table .r-line-row:nth-child(even) { background: #fbfcfe; }
+  .rate-table .r-line-row:nth-child(even):hover { background: #eff6ff; }
   .rate-table thead tr.group th:first-child { min-width: 150px; }
 
   .tax-note {
@@ -399,7 +406,7 @@
   tbody td {
     padding: 10px 8px;
     text-align: center;
-    border-bottom: 1px solid #f3e8e8;
+    border-bottom: 1px solid #eef2f7;
     border-right: 1px solid #faf5f5;
     vertical-align: middle;
     white-space: nowrap;
@@ -413,8 +420,8 @@
     border-right: 1px solid var(--border);
     box-shadow: 6px 0 8px -4px rgba(15,23,42,0.18);
   }
-  tbody tr:hover { background: #fef7ff; }
-  tbody tr:hover td.name-col { background: #fef7ff; }
+  tbody tr:hover { background: #eff6ff; }
+  tbody tr:hover td.name-col { background: #eff6ff; }
 
   /* Division group row - clickable */
   .division-row td {
@@ -446,8 +453,8 @@
   /* Line detail rows - hidden by default */
   .line-row { display: none; }
   .line-row.show { display: table-row; }
-  .line-row:nth-child(even) { background: #fefcfc; }
-  .line-row:nth-child(even):hover { background: #fef7ff; }
+  .line-row:nth-child(even) { background: #fbfcfe; }
+  .line-row:nth-child(even):hover { background: #eff6ff; }
 
   /* Mini bar */
   .mini-bar {
@@ -624,7 +631,7 @@
       </table>
     </div>
 
-    <div class="tax-note">费率高于同期即标红；「—」表示上年同期无对应线别或数据不足</div>
+    <div class="tax-note">费率高于同期即标红；「—」表示上年同期无对应线别或数据不足。「合计」行上年同期按全盘口径统计（含已停用的饮料、辣人、膨化海味），故略高于各事业部加总。</div>
   </section>
 
   <div class="footer">
@@ -694,8 +701,9 @@ const RATE_BASE = {
 };
 
 // ==================== CONFIG ====================
-const QUARTER_START = new Date('2026-10-01');
-const QUARTER_END = new Date('2026-12-31');
+const QUARTER_START = new Date('2026-10-01T00:00:00');
+const DATA_CUTOFF = new Date('2026-11-25T00:00:00'); // 数据截止日：时间进度以此为口径，与数据保持同基准
+const QUARTER_END = new Date('2026-12-31T00:00:00');
 
 const FEES = [
   { key: 'cash', label: '现金业绩', type: 'revenue', cols: 3 },
@@ -715,10 +723,13 @@ const FEE_NAMES = { cash: '现金业绩', coin: '旺金币', gift: '赠品', dis
 
 // ==================== HELPERS ====================
 function calcTimeProgress() {
-  const now = new Date();
   const total = QUARTER_END - QUARTER_START;
-  const elapsed = now - QUARTER_START;
+  const elapsed = Math.min(DATA_CUTOFF, QUARTER_END) - QUARTER_START;
   return Math.max(0, Math.min(1, elapsed / total));
+}
+
+function elapsedDays() {
+  return Math.floor((Math.min(DATA_CUTOFF, QUARTER_END) - QUARTER_START) / 86400000);
 }
 
 function fmt(v) {
@@ -907,7 +918,7 @@ function render() {
     <div class="exec-card">
       <div class="exec-label">📅 时间进度</div>
       <div class="exec-value">${(timeProgress * 100).toFixed(1)}%</div>
-      <div class="exec-diff neutral">Q3 已过 ${Math.floor((new Date() - QUARTER_START) / 86400000)} 天</div>
+      <div class="exec-diff neutral">Q3 已过 ${elapsedDays()} 天（截至 11/25）</div>
     </div>
     <div class="exec-card">
       <div class="exec-label">💰 费用执行率</div>
@@ -998,6 +1009,7 @@ function render() {
       </table>` : `<div style="font-size:0.8rem;color:#16a34a;padding:2px 0">各线别费率均未超过上年同期。</div>`}
       <div class="rate-note">
         <b>判定</b>：当前费率（累计至 11/25）高于 FY2025-Q3 全季实际即判超标，上升为百分点差值。<br>
+        <b>参照</b>：Q3 预算口径费率 ${(totalBudget / (cashBudget + totalBudget) * 100).toFixed(2)}%（费用预算 ÷ 预算货值），较上年同期 ${(totalBudget / (cashBudget + totalBudget) * 100 - baseRateT) > 0 ? '高' : '低'} ${Math.abs(totalBudget / (cashBudget + totalBudget) * 100 - baseRateT).toFixed(2)}pp，即预算编制时费率基准本身已${(totalBudget / (cashBudget + totalBudget) * 100 - baseRateT) > 0 ? '放宽' : '收紧'}。<br>
         <b>说明</b>：当前为进度值、同期为全季值，属同口径进度比拼，用于横向预警；货值低于 10 万的线别样本过小，不参与判定。
       </div>
     </div>`;
@@ -1068,6 +1080,25 @@ function render() {
       rHtml += '</tr>';
     }
   }
+  // 合计行：当前为分线别加总；上年同期取全盘口径（含已停用线别），与顶部 KPI 保持一致
+  let tCurS = 0, tCurE = 0;
+  rateList.forEach(r => {
+    tCurS += r.supply; tCurE += r.expense;
+  });
+  const tBaseS = RATE_BASE.total.supply;
+  const tBaseE = RATE_BASE.total.expense;
+  const tCur = tCurS > 0 ? (tCurE / tCurS * 100) : null;
+  const tBase = tBaseS > 0 ? (tBaseE / tBaseS * 100) : null;
+  rHtml += `<tr class="total-row">`;
+  rHtml += `<td class="name-col">合计</td>`;
+  rHtml += `<td class="amount">${fmtAmt(tCurS)}</td>`;
+  rHtml += `<td class="amount">${fmtAmt(tCurE)}</td>`;
+  rHtml += curRateCell(tCur, tBase);
+  rHtml += `<td class="amount rate-base">${fmtAmt(tBaseS)}</td>`;
+  rHtml += `<td class="amount rate-base">${fmtAmt(tBaseE)}</td>`;
+  rHtml += `<td class="rate-base">${tBase !== null ? tBase.toFixed(1) + '%' : '—'}</td>`;
+  rHtml += `</tr>`;
+
   document.getElementById('rateTableBody').innerHTML = rHtml;
 
   // ---- Table headers ----
@@ -1182,7 +1213,7 @@ function render() {
 
   // ---- Footer note ----
   document.getElementById('footerNote').innerHTML =
-    `* 执行率基准：Q3时间进度 ${(timeProgress * 100).toFixed(1)}%；超支判定：实际 > 预算`;
+    `* 时间进度按数据截止日 2026/11/25 计算：Q3 已过 ${(timeProgress * 100).toFixed(1)}%；超支判定：实际 > 预算；执行率 = 实际 ÷ 预算`;
 
   // ---- 冻结窗格：按实际渲染高度校准第二行表头的 sticky 偏移 ----
   syncStickyHeader();
